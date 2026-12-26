@@ -25,12 +25,44 @@
 				"backgroundColor": "#f5f2ed"
 			}
 		},
+		{
+			"path": "pages/settings/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "设置",
+				"backgroundColor": "#f5f2ed"
+			}
+		},
+		{
+			"path": "pages/settings/recognition",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "金额识别设置",
+				"backgroundColor": "#f5f2ed"
+			}
+		},
 		// #endif
 		{
 			"path": "pages/add/index",
 			"style": {
 				"navigationStyle": "custom",
 				"navigationBarTitleText": "添加记录"
+			}
+		},
+		{
+			"path": "pages/compare/select",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "选择对比快照",
+				"backgroundColor": "#f5f2ed"
+			}
+		},
+		{
+			"path": "pages/compare/result",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "资产对比",
+				"backgroundColor": "#f5f2ed"
 			}
 		}
 	],

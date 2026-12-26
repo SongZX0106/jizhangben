@@ -402,6 +402,13 @@ function formatNum(n) {
 
 function chooseImage() {
   if (savingImages.value || recognizing.value || screenshots.value.length >= 9) return;
+  // #ifdef APP-PLUS
+  // 未配置识别密钥时，先进入设置页完成金额识别配置
+  if (!configured.value) {
+    openRecognitionSettings();
+    return;
+  }
+  // #endif
   uni.chooseImage({
     count: 9 - screenshots.value.length,
     sizeType: ["compressed"],
@@ -465,7 +472,7 @@ onShow(() => {
 
 function openRecognitionSettings() {
   if (savingImages.value || recognizing.value) return;
-  uni.navigateTo({ url: "/pages/recognition/index" });
+  uni.navigateTo({ url: "/pages/settings/recognition" });
 }
 
 function stopRecognition() {

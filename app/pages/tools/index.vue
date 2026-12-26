@@ -63,11 +63,6 @@
           </view>
         </view>
       </template>
-      <view v-else class="card access">
-        <text class="label">截图金额识别</text>
-        <text class="note">配置识别密钥后，可在新增快照时从截图读取平台和余额。</text>
-        <button class="action" @click="openRecognition">金额识别设置</button>
-      </view>
     </view>
     <BottomNav active="tools" />
   </view>
@@ -80,10 +75,6 @@ import BottomNav from "../../components/BottomNav.vue";
 import { getHelperState, openHelperSettings, setHelperOptions } from "@/uni_modules/shiji-hongguo";
 
 const isAndroid = uni.getSystemInfoSync().platform === "android";
-
-function openRecognition() {
-  uni.navigateTo({ url: "/pages/recognition/index" });
-}
 
 const installed = ref(false);
 const enabled = ref(false);
@@ -130,8 +121,6 @@ function refresh() {
       return;
     }
     const nextEnabled = flags[0] === "true";
-    // 从系统设置返回时同步引导；切换跳过选项或关闭图片预览不打断阅读。
-    if (!installed.value || enabled.value !== nextEnabled) guideOpen.value = !nextEnabled;
     installed.value = true;
     enabled.value = nextEnabled;
     splash.value = flags[1] === "true";

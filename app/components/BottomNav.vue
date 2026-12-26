@@ -6,9 +6,14 @@
       <text>资产快照</text>
     </button>
     <button class="tab" :class="{ selected: active === 'tools' }" @click="open('tools')">
-      <uni-icons :type="active === 'tools' ? 'settings-filled' : 'settings'" :size="22"
+      <uni-icons :type="active === 'tools' ? 'list' : 'list'" :size="22"
         :color="active === 'tools' ? '#a34328' : '#625c56'" />
       <text>工具箱</text>
+    </button>
+    <button class="tab" :class="{ selected: active === 'settings' }" @click="open('settings')">
+      <uni-icons :type="active === 'settings' ? 'settings-filled' : 'settings'" :size="22"
+        :color="active === 'settings' ? '#a34328' : '#625c56'" />
+      <text>设置</text>
     </button>
   </view>
 </template>
@@ -17,21 +22,31 @@
 const props = defineProps({ active: { type: String, required: true } });
 let navigating = false;
 
+const routes = {
+  assets: "/pages/index/index",
+  tools: "/pages/tools/index",
+  settings: "/pages/settings/index",
+};
+
 function open(destination) {
   if (navigating || destination === props.active) return;
   navigating = true;
   const complete = () => { navigating = false; };
-  if (destination === "tools") {
-    uni.navigateTo({ url: "/pages/tools/index", animationType: "none", complete });
-  } else {
-    // 返回原来的时间线，保留滚动位置，避免反复切换时堆叠页面。
+  const url = routes[destination];
+  if (destination === "assets") {
     const pages = getCurrentPages();
     if (pages[pages.length - 2]?.route === "pages/index/index") {
       uni.navigateBack({ delta: 1, animationType: "none", complete });
     } else {
-      uni.reLaunch({ url: "/pages/index/index", complete });
+      uni.reLaunch({ url, complete });
     }
+    return;
   }
+  if (props.active === "assets") {
+    uni.navigateTo({ url, animationType: "none", complete });
+    return;
+  }
+  uni.redirectTo({ url, animationType: "none", complete });
 }
 </script>
 
@@ -44,7 +59,7 @@ function open(destination) {
   left: 16px;
   right: 16px;
   margin: 0 auto;
-  max-width: 384px;
+  max-width: 420px;
   display: flex;
   align-items: center;
   padding: 7px;
@@ -72,16 +87,16 @@ function open(destination) {
   flex: 1;
   background: transparent;
   color: #625c56;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   transition: background-color 0.18s, color 0.18s;
 }
 .tab::after { border: none; }
-.tab text { margin-left: 6px; }
+.tab text { margin-left: 4px; }
 .tab.selected { color: #a34328; background: rgba(196, 93, 62, 0.13); font-weight: 700; }
 @media (max-width: 340px) {
   .dock { left: 8px; right: 8px; }
-  .tab { font-size: 13px; }
-  .tab text { margin-left: 3px; }
+  .tab { font-size: 12px; }
+  .tab text { margin-left: 2px; }
 }
 </style>

@@ -1,16 +1,15 @@
 /**
  * GitHub 应用更新检测
  *
- * 【如何修改 GitHub 远程 version.json 的地址】
- * 把下面的 VERSION_JSON_URL 改成你自己仓库的 raw 地址即可。
- * 格式：https://raw.githubusercontent.com/<GitHub用户名>/<仓库名>/<分支名>/version.json
- * 例如：https://raw.githubusercontent.com/SongZX0106/jizhangben/master/version.json
- * 调用 checkAppUpdate 时也可以传入自定义地址，覆盖默认值。
+ * 【如何修改远程 version.json 的地址】
+ * 主地址 VERSION_JSON_URL 默认指向 Gitee 仓库根目录的 raw 文件。
+ * 备用地址 VERSION_JSON_FALLBACK_URL 指向 GitHub，主地址失败时自动重试。
+ * 调用 checkAppUpdate 时也可以传入自定义地址，覆盖默认主地址。
  *
- * 【version.json 应该放在 GitHub 仓库的哪个位置】
- * 建议把项目根目录的 version.json 上传到 GitHub 仓库根目录。
- * 然后用 raw 地址访问，例如：
- * https://raw.githubusercontent.com/SongZX0106/jizhangben/master/version.json
+ * 【version.json 应该放在仓库的哪个位置】
+ * 建议把仓库根目录的 version.json 放到 master 分支根目录。
+ * Gitee raw 地址示例：
+ * https://gitee.com/szxio/bookkeeping-app/raw/master/version.json
  * 发版时同步修改远程 version.json 里的 version、changelog、download_url。
  *
  * 【如何在 HBuilderX 云打包时修改 manifest 中的版本号】
@@ -22,12 +21,16 @@
  * 远程 version.json 的 version 高于本地 versionName 时，才会弹出更新提醒。
  */
 
-// 默认远程版本文件地址：GitHub 仓库根目录 version.json 的 raw 地址（默认分支为 master）
+// 主地址：Gitee 仓库根目录 version.json 的 raw 地址（默认分支为 master）
 const VERSION_JSON_URL =
+  "https://gitee.com/szxio/bookkeeping-app/raw/master/version.json";
+
+// 备用地址：Gitee 请求失败时再尝试 GitHub raw 地址
+const VERSION_JSON_FALLBACK_URL =
   "https://raw.githubusercontent.com/SongZX0106/jizhangben/master/version.json";
 
 // 请求超时时间（毫秒），避免网络慢时拖住启动流程
-const REQUEST_TIMEOUT = 5000;
+const REQUEST_TIMEOUT = 15000;
 
 /**
  * 读取本地应用版本号
@@ -55,6 +58,10 @@ function getLocalVersion() {
   // #endif
 
   return "0.0.0";
+}
+
+export function getAppVersion() {
+  return getLocalVersion();
 }
 
 /**
@@ -137,43 +144,115 @@ function showUpdateModal(remoteInfo) {
 
 /**
  * 检查 GitHub 上是否有新版本
- * 无更新、请求失败、超时都会静默处理，不影响正常启动
- * @param {string} [versionUrl] 可选，覆盖默认的 version.json 地址
+ * 启动时默认静默；手动检查时可提示「已是最新版本」
+ * @param {string|object} [options] 可选地址，或 { silent, versionUrl }
  */
-export function checkAppUpdate(versionUrl) {
-  const url = versionUrl || VERSION_JSON_URL;
+function handleVersionResponse(res, silent, notifyLatest, notifyFail) {
+  try {
+    if (!res || res.statusCode !== 200) {
+      notifyFail();
+      return false;
+    }
+
+    const remoteInfo = parseVersionInfo(res.data);
+    if (!remoteInfo || !remoteInfo.version) {
+      notifyFail();
+      return false;
+    }
+
+    const localVersion = getLocalVersion();
+    if (compareVersion(remoteInfo.version, localVersion) > 0) {
+      showUpdateModal(remoteInfo);
+    } else {
+      notifyLatest();
+    }
+    return true;
+  } catch (e) {
+    notifyFail();
+    return false;
+  }
+}
+
+function requestVersionJson(url, timeout, onSuccess, onFail) {
+  uni.request({
+    url,
+    method: "GET",
+    timeout,
+    success: onSuccess,
+    fail: onFail,
+  });
+}
+
+export function checkAppUpdate(options) {
+  const config =
+    typeof options === "string"
+      ? { versionUrl: options, silent: true }
+      : options || {};
+  const url = config.versionUrl || VERSION_JSON_URL;
+  const silent = config.silent !== false;
+  const fallbackUrl =
+    !config.versionUrl && url !== VERSION_JSON_FALLBACK_URL
+      ? VERSION_JSON_FALLBACK_URL
+      : "";
+
+  const notifyLatest = () => {
+    if (!silent) {
+      uni.showToast({ title: "已是最新版本", icon: "none" });
+    }
+  };
+  const notifyFail = () => {
+    if (!silent) {
+      uni.showToast({ title: "检查更新失败", icon: "none" });
+    }
+  };
+
+  const tryFallback = () => {
+    if (!fallbackUrl) {
+      notifyFail();
+      return;
+    }
+    try {
+      requestVersionJson(
+        fallbackUrl,
+        REQUEST_TIMEOUT,
+        (res) => {
+          handleVersionResponse(res, silent, notifyLatest, notifyFail);
+        },
+        notifyFail,
+      );
+    } catch (e) {
+      notifyFail();
+    }
+  };
 
   try {
-    uni.request({
+    requestVersionJson(
       url,
-      method: "GET",
-      timeout: REQUEST_TIMEOUT,
-      success(res) {
+      REQUEST_TIMEOUT,
+      (res) => {
+        if (!res || res.statusCode !== 200) {
+          tryFallback();
+          return;
+        }
         try {
-          // 非 200 视为请求失败，静默返回
-          if (!res || res.statusCode !== 200) return;
-
           const remoteInfo = parseVersionInfo(res.data);
-          if (!remoteInfo || !remoteInfo.version) return;
-
-          const localVersion = getLocalVersion();
-          // 仅当远程版本高于本地版本时提示更新
-          if (compareVersion(remoteInfo.version, localVersion) > 0) {
-            showUpdateModal(remoteInfo);
+          if (!remoteInfo || !remoteInfo.version) {
+            tryFallback();
+            return;
           }
+          handleVersionResponse(res, silent, notifyLatest, notifyFail);
         } catch (e) {
-          // 解析或比对失败时静默处理
+          tryFallback();
         }
       },
-      fail() {
-        // 网络失败或超时，静默处理，不影响启动
-      },
-    });
+      tryFallback,
+    );
   } catch (e) {
-    // 调用 uni.request 本身异常时也静默处理
+    tryFallback();
   }
 }
 
 export default {
   checkAppUpdate,
+  getAppVersion,
 };
