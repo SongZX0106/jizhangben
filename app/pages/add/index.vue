@@ -94,12 +94,27 @@
           >
         </view>
         <view v-show="showScreenshots" class="collapse-body">
+          <!-- #ifdef APP-PLUS -->
+          <view class="recognition-bar">
+            <text v-if="recognizing">{{ progress }}</text>
+            <text v-else class="settings-link" @click="openRecognitionSettings">
+              {{ configured ? "识别设置 · " + (autoRecognize ? "自动" : "手动") : "配置金额识别密钥" }} ›
+            </text>
+            <text v-if="recognizing" class="recognize-action" @click="stopRecognition">停止</text>
+            <text v-else-if="configured && screenshots.length && !savingImages"
+              class="recognize-action" @click="recognizeAll(screenshots)">识别金额</text>
+          </view>
+          <text v-if="configured && !recognizing" class="recognition-hint">
+            {{ autoRecognize ? "选图后自动识别" : "点击识别金额后" }}，截图发给百度 OCR，文字发给阿里云百炼。
+          </text>
+          <text v-for="(message, index) in recognitionNotes" :key="index" class="recognition-note">{{ message }}</text>
+          <!-- #endif -->
           <view class="upload-grid">
-            <view class="upload-trigger" @click="chooseImage">
+            <view v-if="screenshots.length < 9" class="upload-trigger" @click="chooseImage">
               <text class="upload-icon">
-                <uni-icons type="cloud-upload" size="25"></uni-icons>
+                <uni-icons type="image" size="25"></uni-icons>
               </text>
-              <text class="upload-text">上传</text>
+              <text class="upload-text">添加截图</text>
             </view>
             <view
               class="upload-thumb"
@@ -107,7 +122,7 @@
               :key="img"
             >
               <image :src="img" mode="aspectFill" @click="previewImage(i)" />
-              <view class="thumb-delete" @click.stop="removeScreenshot(i)">
+              <view v-if="!recognizing" class="thumb-delete" @click.stop="removeScreenshot(i)">
                 <text class="thumb-delete-icon">✕</text>
               </view>
             </view>
@@ -191,15 +206,13 @@
 
 <script setup>
 import { ref, computed } from "vue";
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad, onShow, onUnload } from "@dcloudio/uni-app";
+// #ifdef APP-PLUS
+import { getSettings, isConfigured } from "../../utils/recognitionSettings.js";
+import { createRecognizer } from "../../utils/amountRecognition.js";
+// #endif
 
 const STORAGE_KEY = "asset_snapshots";
-
-// ==================== 图片金额识别服务 ====================
-// Python 后端地址（运行在电脑上）
-// H5 模式本机调试可用 127.0.0.1，真机调试需改为电脑的局域网 IP
-// const RECOGNIZE_API = "http://127.0.0.1:5000/api/recognize";
-const RECOGNIZE_API = "http://8.140.220.145:5000/api/recognize";
 
 const defaultPlatforms = [
   { name: "微信", desc: "社交支付", icon: "微", cls: "wechat" },
@@ -223,6 +236,7 @@ const customName = ref("");
 const lastTotal = ref(0);
 const savingImages = ref(false);
 const recognizing = ref(false);
+const recognitionNotes = ref([]);
 const showScreenshots = ref(true);
 const showNote = ref(true);
 
@@ -387,11 +401,13 @@ function formatNum(n) {
 }
 
 function chooseImage() {
+  if (savingImages.value || recognizing.value || screenshots.value.length >= 9) return;
   uni.chooseImage({
-    count: 9,
+    count: 9 - screenshots.value.length,
     sizeType: ["compressed"],
     sourceType: ["album", "camera"],
     success: (res) => {
+      if (!res.tempFilePaths.length) return;
       savingImages.value = true;
       const tempPaths = res.tempFilePaths;
       // 用数组按索引保存，保证顺序与 tempPaths 一致
@@ -410,12 +426,12 @@ function chooseImage() {
             pending--;
             if (pending <= 0) {
               // 倒序：chooseImage 返回的图片顺序通常与选择顺序相反
-              screenshots.value = savedPaths.filter(Boolean).reverse();
+              const added = savedPaths.filter(Boolean).reverse();
+              screenshots.value.push(...added);
               savingImages.value = false;
-              console.log(tempPaths,"tempPaths");
-              
-              // 同时倒序传入，使识别顺序与平台列表顺序一致
-              if (tempPaths.length > 0) recognizeAll([...tempPaths].reverse());
+              // #ifdef APP-PLUS
+              if (configured.value && autoRecognize.value) recognizeAll(added);
+              // #endif
             }
           },
         });
@@ -426,90 +442,106 @@ function chooseImage() {
 
 function removeScreenshot(index) {
   screenshots.value.splice(index, 1);
+  recognitionNotes.value = [];
 }
 
-/** 依次识别多张图片，按识别出的平台名称匹配填入对应金额 */
-function recognizeAll(tempPaths) {
-  if (tempPaths.length === 0 || recognizing.value) return;
-  recognizing.value = true;
-  uni.showLoading({ title: "识别金额…", mask: true });
+// #ifdef APP-PLUS
+const configured = ref(false);
+const autoRecognize = ref(false);
+const progress = ref("");
+let activeBatch = null;
+let unloaded = false;
 
-  let i = 0;
-  function next() {
-    if (i >= tempPaths.length) {
-      recognizing.value = false;
-      uni.hideLoading();
-      uni.showToast({
-        title: "识别完成",
-        icon: "success",
-      });
-      return;
-    }
-    uni.uploadFile({
-      url: RECOGNIZE_API,
-      filePath: tempPaths[i],
-      name: "image",
-      success: (res) => {
-        if (res.statusCode !== 200) return;
-        try {
-          const result = JSON.parse(res.data);
-          if (result.success && result.data && result.data.balance != null) {
-            const balance = result.data.balance;
-            let target = null;
-
-            // 优先按识别的平台名称匹配
-            if (result.data.name) {
-              const name = result.data.name.trim();
-              target = platforms.value.find((p) => p.name === name);
-
-              // 名称不在列表中 → 自动新增平台并填入
-              if (!target && name) {
-                // 匹配默认平台的样式
-                const matched = defaultPlatforms.find(
-                  (dp) => dp.name === name,
-                );
-                target = {
-                  id: ++platformIdCounter,
-                  name: name,
-                  desc: matched ? matched.desc : "自动识别",
-                  icon: matched ? matched.icon : name[0],
-                  cls: matched ? matched.cls : "default",
-                  amount: "",
-                };
-                platforms.value.push(target);
-              }
-            }
-
-            // 按名称未匹配到，回退到第一个空平台
-            if (!target) {
-              target = platforms.value.find(
-                (p) => !p.amount || parseFloat(p.amount) === 0,
-              );
-            }
-
-            if (target) target.amount = String(balance);
-          }
-        } catch (e) {
-          console.error("解析识别结果失败:", e);
-        }
-      },
-      fail: () => {
-        if (i === 0) {
-          uni.showToast({
-            title: "识别服务未连接，请确保 Python 后端已启动",
-            icon: "none",
-            duration: 2500,
-          });
-        }
-      },
-      complete: () => {
-        i++;
-        next();
-      },
-    });
+onShow(() => {
+  try {
+    const settings = getSettings();
+    configured.value = isConfigured(settings);
+    autoRecognize.value = settings.autoRecognize;
+  } catch {
+    configured.value = false;
+    uni.showToast({ title: "读取识别设置失败", icon: "none" });
   }
-  next();
+});
+
+function openRecognitionSettings() {
+  if (savingImages.value || recognizing.value) return;
+  uni.navigateTo({ url: "/pages/recognition/index" });
 }
+
+function stopRecognition() {
+  activeBatch?.cancel();
+  activeBatch = null;
+  recognizing.value = false;
+  recognitionNotes.value.push("已停止，已填入的金额会保留。");
+}
+
+onUnload(() => {
+  unloaded = true;
+  if (activeBatch) stopRecognition();
+});
+
+function fillBalance({ name, balance }) {
+  if (!name) return "余额 ¥" + formatNum(balance) + "，平台不明，请手动填写";
+  const aliases = ["华泰证券", "涨乐财富通", "涨乐通"];
+  let target = platforms.value.find((p) => p.name === name);
+  if (!target && aliases.includes(name)) {
+    target = platforms.value.find((p) => aliases.includes(p.name));
+  }
+  if (!target) {
+    const style = defaultPlatforms.find((p) => p.name === (aliases.includes(name) ? "涨乐通" : name));
+    platforms.value.push({
+      id: ++platformIdCounter,
+      name,
+      desc: style?.desc || "自动识别",
+      icon: style?.icon || name[0],
+      cls: style?.cls || "default",
+      amount: String(balance),
+    });
+  } else if (target.amount === "") {
+    target.amount = String(balance);
+  } else if (Number(target.amount) !== balance) {
+    return target.name + " 识别为 ¥" + formatNum(balance) + "，已保留原金额，请核对";
+  }
+  return "";
+}
+
+async function recognizeAll(paths) {
+  if (!paths.length || recognizing.value || unloaded) return;
+  let batch;
+  try {
+    batch = createRecognizer(getSettings());
+  } catch {
+    uni.showToast({ title: "请检查识别密钥设置", icon: "none" });
+    return;
+  }
+  activeBatch = batch;
+  recognizing.value = true;
+  recognitionNotes.value = [];
+  try {
+    for (const [index, path] of paths.entries()) {
+      progress.value = "识别中 " + (index + 1) + " / " + paths.length;
+      let note;
+      try {
+        const result = await batch.recognize(path);
+        if (activeBatch !== batch) return;
+        note = fillBalance(result);
+      } catch (error) {
+        if (activeBatch !== batch) return;
+        note = error.message || "识别失败，请重试";
+      }
+      if (note) recognitionNotes.value.push("第 " + (screenshots.value.indexOf(path) + 1) + " 张：" + note);
+    }
+    if (!recognitionNotes.value.length) {
+      uni.showToast({ title: "已识别 " + paths.length + " 张，请核对金额", icon: "none" });
+    }
+  } finally {
+    if (activeBatch === batch) {
+      activeBatch = null;
+      recognizing.value = false;
+    }
+  }
+}
+// #endif
 
 function previewImage(index) {
   uni.previewImage({
@@ -523,9 +555,9 @@ function goBack() {
 }
 
 function saveSnapshot() {
-  if (savingImages.value) {
+  if (savingImages.value || recognizing.value) {
     uni.showToast({
-      title: "图片保存中，请稍候",
+      title: recognizing.value ? "金额识别中，请稍候" : "图片保存中，请稍候",
       mask: true,
       icon: "none",
     });
@@ -854,6 +886,29 @@ function saveSnapshot() {
 }
 
 /* ===== Screenshots ===== */
+.recognition-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #a74a30;
+  margin-bottom: 8px;
+}
+.settings-link { padding: 8px 0; }
+.recognize-action {
+  padding: 8px 14px;
+  background: #1a1a1a;
+  color: #fffdf9;
+  border-radius: 9px;
+}
+.recognition-hint, .recognition-note {
+  display: block;
+  color: #6b625c;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+.recognition-note { color: #a74a30; }
 .upload-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -1,0 +1,9 @@
+{
+  "id": "shiji-hongguo",
+  "displayName": "时迹 · 红果跳过助手",
+  "version": "1.0.0",
+  "description": "仅在红果前台响应可见的跳过或继续观看提示",
+  "engines": { "HBuilderX": "^4.25" },
+  "dcloudext": { "type": "uts" },
+  "uni_modules": { "dependencies": [], "encrypt": [] }
+}

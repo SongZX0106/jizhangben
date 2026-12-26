@@ -770,6 +770,31 @@
 }
 
 /* ===== Screenshots ===== */
+.recognition-bar[data-v-89f6901d] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #a74a30;
+  margin-bottom: 8px;
+}
+.settings-link[data-v-89f6901d] { padding: 8px 0;
+}
+.recognize-action[data-v-89f6901d] {
+  padding: 8px 14px;
+  background: #1a1a1a;
+  color: #fffdf9;
+  border-radius: 9px;
+}
+.recognition-hint[data-v-89f6901d], .recognition-note[data-v-89f6901d] {
+  display: block;
+  color: #6b625c;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+.recognition-note[data-v-89f6901d] { color: #a74a30;
+}
 .upload-grid[data-v-89f6901d] {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

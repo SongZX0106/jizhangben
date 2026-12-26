@@ -7,7 +7,6 @@
         <text class="app-tagline">ShiJi</text>
       </view>
       <view class="app-bar-right">
-        <text class="gacha-btn" @click="goGacha">◆ 抽卡</text>
         <text
           class="compare-btn"
           v-if="!compareMode && computedSnapshots.length > 1"
@@ -81,7 +80,7 @@
           </view>
         </view>
         <view class="hero-right hero-empty" v-else>
-          <text class="empty-hint">还没有快照记录，点击右下角 + 开始记录</text>
+          <text class="empty-hint">还没有快照记录，点击右下角的 + 开始记录</text>
         </view>
         <view class="hero-bottom">
           <text class="hero-sub">不定期记录，看见真实的变化</text>
@@ -213,8 +212,10 @@
       </view>
     </view>
 
-    <!-- FAB -->
-    <view class="fab" @click="goAdd" v-if="!compareMode">
+    <!-- #ifdef APP-PLUS -->
+    <BottomNav v-if="!compareMode" active="assets" />
+    <!-- #endif -->
+    <view class="fab" @click="goAdd" v-if="!compareMode" role="button" aria-label="新增资产快照">
       <text class="fab-icon">+</text>
     </view>
 
@@ -313,6 +314,9 @@
 <script setup>
 import { ref, computed } from "vue";
 import { onShow } from "@dcloudio/uni-app";
+// #ifdef APP-PLUS
+import BottomNav from "../../components/BottomNav.vue";
+// #endif
 
 const STORAGE_KEY = "asset_snapshots";
 const rawSnapshots = ref([]);
@@ -557,16 +561,13 @@ function closeCompare() {
 function goAdd() {
   uni.navigateTo({ url: "/pages/add/index" });
 }
-
-function goGacha() {
-  uni.navigateTo({ url: "/pages/gacha/list/index" });
-}
 </script>
 
 <style scoped>
 /* ===== Base ===== */
 .page {
   min-height: 100vh;
+  box-sizing: border-box;
   background-color: #f5f2ed;
 }
 
@@ -599,16 +600,6 @@ function goGacha() {
 .compare-btn.cancel {
   color: #a0a0a0;
   border-color: rgba(160, 160, 160, 0.3);
-}
-.gacha-btn {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  color: transparent;
-  background: transparent;
-  padding: 6px 14px;
-  border-radius: 8px;
-  margin-right: 8px;
 }
 .app-logo {
   font-family: "Noto Serif SC", "Playfair Display", serif;
@@ -855,6 +846,11 @@ function goGacha() {
   max-width: 900px;
   margin: 0 auto;
   padding: 0 24px 100px;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  /* #ifdef APP-PLUS */
+  padding-bottom: 164px;
+  padding-bottom: calc(164px + env(safe-area-inset-bottom));
+  /* #endif */
   position: relative;
 }
 .timeline::before {
@@ -1174,10 +1170,13 @@ function goGacha() {
   color: #ffffff;
 }
 
-/* ===== FAB ===== */
 .fab {
   position: fixed;
   bottom: 32px;
+  /* #ifdef APP-PLUS */
+  bottom: 94px;
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  /* #endif */
   right: 24px;
   z-index: 40;
   width: 56px;

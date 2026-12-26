@@ -7,39 +7,30 @@
 				"navigationBarTitleText": "资产记账本"
 			}
 		},
+		// #ifdef APP-PLUS
+		{
+			"path": "pages/tools/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "工具箱",
+				"navigationBarBackgroundColor": "#f5f2ed",
+				"backgroundColor": "#f5f2ed"
+			}
+		},
+		{
+			"path": "pages/recognition/index",
+			"style": {
+				"navigationBarTitleText": "金额识别设置",
+				"navigationBarBackgroundColor": "#f5f2ed",
+				"backgroundColor": "#f5f2ed"
+			}
+		},
+		// #endif
 		{
 			"path": "pages/add/index",
 			"style": {
 				"navigationStyle": "custom",
 				"navigationBarTitleText": "添加记录"
-			}
-		},
-		{
-			"path": "pages/gacha/list/index",
-			"style": {
-				"navigationStyle": "custom",
-				"navigationBarTitleText": "抽卡活动"
-			}
-		},
-		{
-			"path": "pages/gacha/draw/index",
-			"style": {
-				"navigationStyle": "custom",
-				"navigationBarTitleText": "幸运抽卡"
-			}
-		},
-		{
-			"path": "pages/gacha/create/index",
-			"style": {
-				"navigationStyle": "custom",
-				"navigationBarTitleText": "创建活动"
-			}
-		},
-		{
-			"path": "pages/gacha/history/index",
-			"style": {
-				"navigationStyle": "custom",
-				"navigationBarTitleText": "已抽取内容"
 			}
 		}
 	],
