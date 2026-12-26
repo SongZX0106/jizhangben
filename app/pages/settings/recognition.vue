@@ -41,11 +41,13 @@
       <button class="save" @click="save">保存设置</button>
       <button v-if="configured" class="clear" @click="clear">清除密钥并停用识别</button>
     </view>
+    <UpdateModal />
   </view>
 </template>
 
 <script setup>
 import { ref } from "vue";
+import UpdateModal from "../../components/UpdateModal.vue";
 import { onShow } from "@dcloudio/uni-app";
 import { getSettings, isConfigured, saveSettings, clearSettings } from "../../utils/recognitionSettings.js";
 

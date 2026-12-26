@@ -65,6 +65,7 @@
       </template>
     </view>
     <BottomNav active="tools" />
+    <UpdateModal />
   </view>
 </template>
 
@@ -72,6 +73,7 @@
 import { computed, ref } from "vue";
 import { onShow } from "@dcloudio/uni-app";
 import BottomNav from "../../components/BottomNav.vue";
+import UpdateModal from "../../components/UpdateModal.vue";
 import { getHelperState, openHelperSettings, setHelperOptions } from "@/uni_modules/shiji-hongguo";
 
 const isAndroid = uni.getSystemInfoSync().platform === "android";

@@ -201,11 +201,13 @@
         <text class="picker-cancel-text">取消</text>
       </view>
     </view>
+    <UpdateModal />
   </view>
 </template>
 
 <script setup>
 import { ref, computed } from "vue";
+import UpdateModal from "../../components/UpdateModal.vue";
 import { onLoad, onShow, onUnload } from "@dcloudio/uni-app";
 // #ifdef APP-PLUS
 import { getSettings, isConfigured } from "../../utils/recognitionSettings.js";

@@ -102,7 +102,7 @@ function parseVersionInfo(data) {
  * 打开下载地址
  * App 端优先用系统浏览器打开；其他端复制链接，方便用户自行下载
  */
-function openDownloadUrl(downloadUrl) {
+export function openDownloadUrl(downloadUrl) {
   if (!downloadUrl) return;
 
   // #ifdef APP-PLUS
@@ -125,21 +125,21 @@ function openDownloadUrl(downloadUrl) {
   });
 }
 
+let pendingUpdate = null;
+
+export function consumePendingUpdate() {
+  const info = pendingUpdate;
+  pendingUpdate = null;
+  return info;
+}
+
 /**
  * 弹出更新提醒
- * 标题、确认按钮文案按产品要求固定
+ * 使用自定义弹框，启动检查时如果界面尚未挂载，先暂存更新信息
  */
 function showUpdateModal(remoteInfo) {
-  uni.showModal({
-    title: "发现新版本",
-    content: remoteInfo.changelog || "发现新版本，建议立即更新。",
-    confirmText: "立即更新",
-    success(res) {
-      if (res.confirm) {
-        openDownloadUrl(remoteInfo.download_url);
-      }
-    },
-  });
+  pendingUpdate = remoteInfo;
+  uni.$emit("app-update-available", remoteInfo);
 }
 
 /**
@@ -255,4 +255,6 @@ export function checkAppUpdate(options) {
 export default {
   checkAppUpdate,
   getAppVersion,
+  consumePendingUpdate,
+  openDownloadUrl,
 };

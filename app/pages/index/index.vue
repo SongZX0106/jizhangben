@@ -185,6 +185,8 @@
       <text class="fab-icon">+</text>
     </view>
 
+    <UpdateModal />
+
     <!-- DELETE DIALOG -->
     <view class="dialog-overlay" v-if="deleteDialog.show" @click="closeDelete">
       <view class="dialog-card" @click.stop>
@@ -216,6 +218,7 @@ import { onShow } from "@dcloudio/uni-app";
 // #ifdef APP-PLUS
 import BottomNav from "../../components/BottomNav.vue";
 // #endif
+import UpdateModal from "../../components/UpdateModal.vue";
 
 const STORAGE_KEY = "asset_snapshots";
 const rawSnapshots = ref([]);

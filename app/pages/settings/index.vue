@@ -32,6 +32,7 @@
       </view>
     </view>
     <BottomNav active="settings" />
+    <UpdateModal />
   </view>
 </template>
 
@@ -39,6 +40,7 @@
 import { ref } from "vue";
 import { onShow } from "@dcloudio/uni-app";
 import BottomNav from "../../components/BottomNav.vue";
+import UpdateModal from "../../components/UpdateModal.vue";
 import { getSettings, isConfigured } from "../../utils/recognitionSettings.js";
 import { checkAppUpdate, getAppVersion } from "../../utils/update.js";
 
