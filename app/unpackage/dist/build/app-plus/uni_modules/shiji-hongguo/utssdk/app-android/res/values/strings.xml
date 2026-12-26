@@ -1,4 +1,0 @@
-<resources>
-    <string name="shiji_hongguo_label">时迹 · 红果跳过助手</string>
-    <string name="shiji_hongguo_description">仅当红果免费短剧在前台时，读取界面控件并按你的设置点击开屏跳过或上滑继续观看。仅在本机处理，不保存、上传页面内容。可随时关闭。</string>
-</resources>

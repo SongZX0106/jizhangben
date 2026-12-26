@@ -1,2 +1,11 @@
 # 忽略 HBuilderX 编译产物目录
 app/unpackage/
+
+# 排查更新时产生的临时文件
+app/version_check_body.txt
+gitee_sha_body.txt
+gitee_version_body.txt
+gitee_version_body2.txt
+
+# 应用简介文案，不纳入版本库
+应用简介.txt
