@@ -10,7 +10,7 @@
           <text class="title">红果跳过助手</text>
           <text :class="['badge', { active: enabled && (splash || swipe) }]">{{ status }}</text>
         </view>
-        <text class="note">仅在红果免费短剧的竖屏页面生效。倒计时未结束或提示不明确时，请手动操作。</text>
+        <text class="note">仅在红果免费短剧的竖屏页面生效。倒计时未结束时会继续尝试上滑；提示画在画面上、读不到文字时，也会按互动广告页识别。</text>
         <view class="card">
           <view class="row option">
             <view class="info">
@@ -23,7 +23,7 @@
           <view class="row option">
             <view class="info">
               <text class="label">剧中广告上滑</text>
-              <text class="note">{{ supportsSwipe ? "出现「上滑继续看短剧」提示后，上滑一次。" : "需要 Android 7.0 或更高版本。" }}</text>
+              <text class="note">{{ supportsSwipe ? "出现继续观看提示或互动广告页后自动上滑；倒计时未结束时会再试。" : "需要 Android 7.0 或更高版本。" }}</text>
             </view>
             <switch color="#c45d3e" :disabled="!installed || !supportsSwipe" :checked="swipe"
               @change="update(splash, $event.detail.value)" />

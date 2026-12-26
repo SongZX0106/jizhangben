@@ -20,6 +20,7 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 
 class HongguoService : AccessibilityService() {
     companion object {
@@ -59,17 +60,34 @@ class HongguoService : AccessibilityService() {
     private val gate = PromptGate()
     private var lastEvent = -1L
     private var splashUntil = 0L
-    private var pendingWindow: Int? = null
+    private var pendingConfirm = false
     private var scheduled = false
+    private var inMiniGame = false
     private val check = Runnable { inspect() }
+    private val watch = Runnable { inspect() }
     private val confirmSwipe = Runnable {
-        val window = pendingWindow
-        pendingWindow = null
-        if (window != null) inspect(window)
+        pendingConfirm = false
+        inspect(true)
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        serviceInfo = serviceInfo?.apply {
+            flags = flags or
+                AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
+                AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
+                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.packageName?.toString() != HongguoRules.TARGET) return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val name = event.className?.toString().orEmpty()
+            if (name.contains("Activity")) {
+                inMiniGame = name.contains("MiniGameActivity")
+            }
+        }
         if (!prefs.getBoolean(SPLASH, false) && !prefs.getBoolean(SWIPE, false)) return
         val now = SystemClock.elapsedRealtime()
         if (lastEvent < 0 || now - lastEvent > 15000) splashUntil = now + 10000
@@ -80,36 +98,37 @@ class HongguoService : AccessibilityService() {
         }
     }
 
-    private fun inspect(confirmWindow: Int? = null) {
-        if (confirmWindow == null) scheduled = false
+    private fun inspect(confirming: Boolean = false) {
+        if (!confirming) scheduled = false
         val locked = (getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
         if (locked || resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) return
-        val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() != HongguoRules.TARGET ||
-            (confirmWindow != null && root.windowId != confirmWindow)) return
-        val frame = Rect().also { root.getBoundsInScreen(it) }
-        if (frame.isEmpty || frame.width() >= frame.height()) return
+        val roots = hongguoRoots()
+        if (roots.isEmpty()) return
+        val active = roots.first()
+        val frame = portraitFrame(roots) ?: return
         val now = SystemClock.elapsedRealtime()
-        if (confirmWindow == null && prefs.getBoolean(SPLASH, false) && now < splashUntil) {
-            val button = findSkip(root, frame)
+        if (!confirming && prefs.getBoolean(SPLASH, false) && now < splashUntil) {
+            val button = findSkip(active, frame)
             if (button != null && button.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
                 splashUntil = 0
                 return
             }
         }
         if (Build.VERSION.SDK_INT < 24 || !prefs.getBoolean(SWIPE, false)) return
-        val visible = root.findAccessibilityNodeInfosByText("上滑").any {
-            it.isVisibleToUser && it.packageName?.toString() == HongguoRules.TARGET &&
-                HongguoRules.isContinue(label(it)) && inside(it, frame)
-        }
-        if (!gate.allow(visible, now)) {
+        val visible = adVisible(roots)
+        if (!visible) {
+            gate.allow(false, now)
             handler.removeCallbacks(confirmSwipe)
-            pendingWindow = null
+            handler.removeCallbacks(watch)
+            pendingConfirm = false
             return
         }
-        if (confirmWindow == null) {
-            if (pendingWindow == null) {
-                pendingWindow = root.windowId
+        handler.removeCallbacks(watch)
+        handler.postDelayed(watch, 800)
+        if (!gate.allow(true, now)) return
+        if (!confirming) {
+            if (!pendingConfirm) {
+                pendingConfirm = true
                 handler.postDelayed(confirmSwipe, 650)
             }
             return
@@ -120,9 +139,87 @@ class HongguoService : AccessibilityService() {
         }
         val stroke = GestureDescription.StrokeDescription(path, 0, 320)
         if (dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)) {
-            gate.markHandled()
-            handler.postDelayed(check, 900)
+            gate.markHandled(now)
+            handler.postDelayed(watch, 900)
         }
+    }
+
+    private fun hongguoRoots(): List<AccessibilityNodeInfo> {
+        val roots = ArrayList<AccessibilityNodeInfo>()
+        fun add(node: AccessibilityNodeInfo?) {
+            if (node?.packageName?.toString() != HongguoRules.TARGET) return
+            if (roots.any { it.windowId == node.windowId }) return
+            roots.add(node)
+        }
+        add(rootInActiveWindow)
+        if (Build.VERSION.SDK_INT >= 21) {
+            windows?.forEach { window ->
+                if (window.type == AccessibilityWindowInfo.TYPE_APPLICATION ||
+                    window.type == AccessibilityWindowInfo.TYPE_SYSTEM) add(window.root)
+            }
+        }
+        return roots
+    }
+
+    private fun portraitFrame(roots: List<AccessibilityNodeInfo>): Rect? {
+        var best: Rect? = null
+        for (root in roots) {
+            val box = Rect().also { root.getBoundsInScreen(it) }
+            if (box.isEmpty || box.width() >= box.height()) continue
+            if (best == null || box.height() * box.width() > best.height() * best.width()) best = box
+        }
+        return best
+    }
+
+    private fun adVisible(roots: List<AccessibilityNodeInfo>): Boolean {
+        var prompt = false
+        var playable = false
+        var dramaChrome = false
+        for (root in roots) {
+            val frame = Rect().also { root.getBoundsInScreen(it) }
+            if (frame.isEmpty || frame.width() >= frame.height()) continue
+            if (hasContinuePrompt(root, frame)) prompt = true
+            if (hasPlayableAd(root, frame)) playable = true
+            if (hasDramaChrome(root, frame)) dramaChrome = true
+        }
+        if (prompt) return true
+        return playable && !dramaChrome && !inMiniGame
+    }
+
+    private fun hasContinuePrompt(root: AccessibilityNodeInfo, frame: Rect): Boolean {
+        val queries = arrayOf("上滑", "继续上滑", "继续观看短剧", "继续看短剧")
+        for (query in queries) {
+            val nodes = root.findAccessibilityNodeInfosByText(query) ?: continue
+            if (nodes.any {
+                    it.isVisibleToUser && it.packageName?.toString() == HongguoRules.TARGET &&
+                        HongguoRules.isContinue(label(it)) && inside(it, frame)
+                }) return true
+        }
+        return false
+    }
+
+    private fun hasPlayableAd(root: AccessibilityNodeInfo, frame: Rect): Boolean {
+        val ids = arrayOf(
+            HongguoRules.AD_CONTAINER_ID,
+            HongguoRules.MINIGAME_VIEW_ID,
+            HongguoRules.MINIGAME_SURFACE_ID
+        )
+        for (id in ids) {
+            val nodes = root.findAccessibilityNodeInfosByViewId(id) ?: continue
+            if (nodes.any { it.isVisibleToUser && coversMost(it, frame) }) return true
+        }
+        return HongguoRules.isPlayableAdId(root.viewIdResourceName) && coversMost(root, frame)
+    }
+
+    private fun hasDramaChrome(root: AccessibilityNodeInfo, frame: Rect): Boolean {
+        val nodes = root.findAccessibilityNodeInfosByText("选集") ?: return false
+        return nodes.any { it.isVisibleToUser && inside(it, frame) }
+    }
+
+    private fun coversMost(node: AccessibilityNodeInfo, frame: Rect): Boolean {
+        val bounds = Rect().also { node.getBoundsInScreen(it) }
+        return !bounds.isEmpty && bounds.width() >= frame.width() * 0.8f &&
+            bounds.height() >= frame.height() * 0.55f
     }
 
     private fun label(node: AccessibilityNodeInfo) =
@@ -154,7 +251,7 @@ class HongguoService : AccessibilityService() {
 
     override fun onInterrupt() {
         handler.removeCallbacksAndMessages(null)
-        pendingWindow = null
+        pendingConfirm = false
         scheduled = false
     }
 
