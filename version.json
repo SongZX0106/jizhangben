@@ -1,5 +1,5 @@
 {
-  "version": "1.2.2",
-  "changelog": "优化部分广告无法跳过问题",
-  "download_url": "https://gitee.com/szxio/bookkeeping-app/releases/tag/1.2.2"
+  "version": "1.2.3",
+  "changelog": "添加医保报销助手",
+  "download_url": "https://gitee.com/szxio/bookkeeping-app/releases/tag/1.2.3"
 }
