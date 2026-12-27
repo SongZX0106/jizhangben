@@ -1,0 +1,9 @@
+{
+  "id": "shiji-medical",
+  "displayName": "时迹 · 医疗报销助手",
+  "version": "1.0.0",
+  "description": "本地拍摄、医疗票据解析和分类归档",
+  "engines": { "HBuilderX": "^4.25" },
+  "dcloudext": { "type": "uts" },
+  "uni_modules": { "dependencies": [], "encrypt": [] }
+}

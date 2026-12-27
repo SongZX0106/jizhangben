@@ -6,6 +6,13 @@
         <text class="tools-subtitle">Tools</text>
       </view>
       <template v-if="isAndroid">
+        <button class="row card medical" @click="openMedical">
+          <view class="info">
+            <text class="title">医疗报销助手</text>
+            <text class="note">分类拍摄材料、汇总发票，一键打包</text>
+          </view>
+          <text class="guide-link">进入 ›</text>
+        </button>
         <view class="row heading">
           <text class="title">红果跳过助手</text>
           <text :class="['badge', { active: enabled && (splash || swipe) }]">{{ status }}</text>
@@ -77,6 +84,9 @@ import UpdateModal from "../../components/UpdateModal.vue";
 import { getHelperState, openHelperSettings, setHelperOptions } from "@/uni_modules/shiji-hongguo";
 
 const isAndroid = uni.getSystemInfoSync().platform === "android";
+function openMedical() {
+  uni.navigateTo({ url: "/pages/medical/index" });
+}
 
 const installed = ref(false);
 const enabled = ref(false);
@@ -174,6 +184,8 @@ function openSettings() {
 .active { color: #296940; background: #e0ece2; }
 .card { background: #fffdf9; border-radius: 14px; margin-top: 18px; padding: 0 16px; border: 1px solid #eae4dc; }
 .option { padding: 18px 0; }
+.medical { padding: 20px 16px; margin-bottom: 32px; text-align: left; line-height: 1.5; color: #1a1a1a; }
+.medical::after { border: 0; }
 .option + .option { border-top: 1px solid #eee8e0; }
 .info { flex: 1; margin-right: 12px; }
 .label { font-size: 15px; font-weight: 600; }

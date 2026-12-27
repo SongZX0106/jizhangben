@@ -1,0 +1,49 @@
+.medical {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px calc(50px + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  box-sizing: border-box;
+  color: #272d2b;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.card, .hero { background: #fffefa; border-radius: 19px; padding: 17px; margin-bottom: 15px; border: 1px solid #e9e4db; }
+.hero { background: linear-gradient(118deg, #173d37 5%, #28544a); color: #fffdf6; border: 0; padding: 20px; font-size: 13px; overflow: hidden; position: relative; }
+.hero::before,.hero::after { content: ""; position: absolute; pointer-events: none; width: 275px; height: 275px; border-radius: 50%; top: -161px; right: -170px; border: 1px solid #ffffff19; box-shadow: 0 0 0 16px #ffffff05,0 0 0 33px #ffffff05,0 0 0 51px #ffffff05; }
+.hero::after { top: -168px; right: -110px; }
+.caption { display: block; margin: 20px 0 4px; color: #d0e3d9; font-size: 13px; }
+.money, .figure, .numeric { font-variant-numeric: tabular-nums; }
+.money { font-size: 36px; font-weight: 600; letter-spacing: -.6px; line-height: 1.35; }
+.money .symbol { display: inline-block; font-weight: 400; font-size: 21px; margin-right: 6px; }
+.figure { display: block; font-size: 16px; margin-top: 5px; color: #fffdf6; font-weight: 600; }
+.row, .buttons { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.buttons { justify-content: flex-start; flex-wrap: wrap; }
+.totals { margin-top: 17px; padding-top: 15px; border-top: 1px solid #ffffff29; flex-wrap: wrap; color: #ccdfd5; font-size: 12px; }
+.warning { display: block; color: #ffd4b4; margin-top: 13px; line-height: 1.6; }
+.primary, .secondary { margin: 12px 0; padding: 0 10px; background: #b75030; border-radius: 13px; font-size: 16px; font-weight: 600; color: white; line-height: 46px; }
+.secondary { background: #f2eade; color: #843e25; }
+button::after { border: 0; }
+button:active, .link:active, .chip:active, .icon-btn:active { opacity: .68; }
+.heading { font-size: 19px; font-weight: 700; margin: 24px 2px 14px; }
+.bold { font-weight: 650; }
+.sub, .help { font-weight: 400; font-size: 13px; color: #776f67; line-height: 1.65; }
+.help { display: block; margin-top: 8px; }
+.link { color: #a4482d; font-weight: 500; font-size: 14px; padding: 9px 0; }
+.danger { color: #ae3f26; }
+.divider { border-top: 1px solid #ece5dc; margin-top: 16px; padding-top: 14px; }
+.field { display: flex; align-items: center; min-height: 48px; gap: 8px; border-bottom: 1px solid #f0eae2; }
+.field > text:first-child { flex: 0 0 110px; font-size: 14px; color: #6c6055; }
+.field input, .field picker { min-width: 0; flex: 1; text-align: right; font-size: 15px; }
+.chip { font-size: 14px; padding: 9px 12px; border-radius: 9px; background: #f3ebe2; color: #874329; }
+.status { color: #915233; background: #faecdf; border-radius: 20px; padding: 7px 11px; font-size: 13px; font-weight: 600; display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+.status.wait { color: #3c628a; background: #eaf0f9; }
+.status.done { color: #256250; background: #e2f1e9; }
+.dot { background: currentColor; width: 6px; height: 6px; border-radius: 100%; }
+.quick { display: flex; align-items: center; justify-content: center; padding: 0 13px; min-height: 36px; color: #a34729; background: #fbede4; border-radius: 10px; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+.quick.settle { background: #e5f0eb; color: #225748; }
+.veil { position: fixed; top: 0; bottom: 0; left: 0; right: 0; background: #0d201d66; z-index: 88; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { box-sizing: border-box; width: 100%; max-width: 640px; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 23px 23px 0 0; background: #fffefa; max-height: 88vh; overflow-y: auto; }
+.sheet-title { font-size: 19px; font-weight: 700; }
+.close-btn { width: 34px; height: 34px; border-radius: 50%; background: #f3f0ea; display: flex; align-items: center; justify-content: center; }
+.grip { margin: 0 auto 13px; width: 35px; height: 4px; border-radius: 4px; background: #dfdcd4; }

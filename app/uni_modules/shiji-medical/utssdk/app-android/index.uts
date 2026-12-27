@@ -1,0 +1,16 @@
+import { UTSAndroid } from "io.dcloud.uts"
+
+export function medicalStore(data: string): string {
+  const context = UTSAndroid.getAppContext()
+  if (context == null) return ""
+  return Medical.store(context, data)
+}
+
+export function medicalAction(options: string, done: (result: string) => void) {
+  const activity = UTSAndroid.getUniActivity()
+  if (activity == null) {
+    done('{"error":"未找到当前页面"}')
+    return
+  }
+  Medical.start(activity, options, (result: string) => { done(result) })
+}

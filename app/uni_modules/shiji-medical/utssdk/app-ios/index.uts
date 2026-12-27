@@ -1,0 +1,4 @@
+export function medicalStore(data: string): string { return "" }
+export function medicalAction(options: string, done: (result: string) => void) {
+  done('{"error":"仅支持安卓"}')
+}

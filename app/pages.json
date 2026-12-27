@@ -9,6 +9,22 @@
 		},
 		// #ifdef APP-PLUS
 		{
+			"path": "pages/medical/index",
+			"style": {
+				"navigationBarTitleText": "医疗报销助手",
+				"navigationBarBackgroundColor": "#f5f2ed",
+				"backgroundColor": "#f5f2ed"
+			}
+		},
+		{
+			"path": "pages/medical/visit",
+			"style": {
+				"navigationBarTitleText": "报销材料",
+				"navigationBarBackgroundColor": "#f5f2ed",
+				"backgroundColor": "#f5f2ed"
+			}
+		},
+		{
 			"path": "pages/tools/index",
 			"style": {
 				"navigationStyle": "custom",
